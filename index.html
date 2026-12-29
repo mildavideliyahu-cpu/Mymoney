@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#102a43">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="MyMoney">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" href="./icon.svg">
+<title>MyMoney – ניהול הכסף שלי</title>
+<style>
+:root{--navy:#102a43;--blue:#2864dc;--green:#16845b;--red:#c44755;--bg:#f4f6fa;--card:#fff;--muted:#728096;--line:#e8edf3;--ink:#172536}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+header{background:var(--navy);color:#fff;padding:22px 18px 26px;border-radius:0 0 25px 25px}
+.top{display:flex;justify-content:space-between;align-items:center}.brand{font-weight:800;font-size:22px;letter-spacing:.2px}.month{font-size:13px;color:#c7d6e5}
+.balance-label{font-size:13px;color:#c7d6e5;margin-top:25px}.balance{font-size:34px;font-weight:800;margin-top:4px;direction:ltr;text-align:right}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.stat{background:#ffffff14;border:1px solid #ffffff20;border-radius:15px;padding:12px}.stat small{color:#d1deea}.stat strong{display:block;font-size:18px;margin-top:5px;direction:ltr;text-align:right}
+main{padding:16px;max-width:650px;margin:auto}.section-head{display:flex;justify-content:space-between;align-items:center;margin:5px 2px 12px}.section-head h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:13px;box-shadow:0 3px 12px #17324d08}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}.action{border:0;border-radius:14px;padding:15px 10px;font-size:15px;font-weight:700;background:#eaf0ff;color:#1f55be}.action.exp{background:#fff0f1;color:#b53646}
+button{font:inherit;cursor:pointer}.row{display:flex;justify-content:space-between;align-items:center;gap:10px}.amount{font-weight:750;direction:ltr;white-space:nowrap}.income{color:var(--green)}.expense{color:var(--red)}
+nav{position:fixed;bottom:0;left:0;right:0;background:#ffffffed;backdrop-filter:blur(14px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{border:0;background:none;color:#78869a;font-size:11px;padding:5px 2px}nav button span{display:block;font-size:20px;margin-bottom:3px}nav button.active{color:var(--blue);font-weight:800}
+.hidden{display:none!important}.field{margin:12px 0}.field label{display:block;font-size:13px;font-weight:650;margin-bottom:6px}.field input,.field select,.field textarea{width:100%;padding:13px;border:1px solid #dce3ec;border-radius:12px;background:#fff;font-size:16px;color:var(--ink);outline:none}.field input:focus,.field select:focus{border-color:var(--blue)}
+.primary{width:100%;border:0;border-radius:13px;padding:14px;background:var(--blue);color:white;font-weight:750;font-size:15px;margin-top:8px}.secondary{border:1px solid var(--line);background:#fff;border-radius:11px;padding:9px 12px;color:var(--ink);font-size:13px}
+.tabs{display:flex;gap:7px;overflow:auto;margin-bottom:12px}.chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 12px;font-size:12px;white-space:nowrap}.chip.selected{background:#eaf0ff;color:#1f55be;border-color:#cddcff}
+.item{padding:12px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item-title{font-weight:650;font-size:14px}.item-sub{font-size:11px;color:var(--muted);margin-top:4px}
+.progress{height:9px;background:#edf1f6;border-radius:9px;overflow:hidden;margin-top:9px}.progress>i{display:block;height:100%;background:var(--green);border-radius:9px}
+.empty{text-align:center;padding:25px 10px;color:var(--muted);font-size:13px}
+.modal{position:fixed;inset:0;background:#071a2d80;z-index:10;display:flex;align-items:flex-end;justify-content:center}.sheet{background:var(--bg);width:100%;max-width:650px;border-radius:23px 23px 0 0;padding:20px 17px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}.sheet h2{margin:0 0 12px;font-size:19px}.close{border:0;background:#e9edf3;border-radius:50%;width:32px;height:32px}
+.note{font-size:12px;color:var(--muted);line-height:1.55}.danger{color:var(--red)}.bar{height:10px;background:#edf1f6;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--blue)}
+@media(min-width:600px){main{padding-top:22px}.modal{align-items:center}.sheet{border-radius:22px;margin:15px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="top"><div class="brand">MyMoney</div><div class="month" id="monthLabel"></div></div>
+ <div class="balance-label">יתרה חודשית · הכנסות פחות הוצאות</div>
+ <div class="balance" id="balance">₪0</div>
+ <div class="stats">
+  <div class="stat"><small>הכנסות החודש</small><strong id="incomeTotal">₪0</strong></div>
+  <div class="stat"><small>הוצאות החודש</small><strong id="expenseTotal">₪0</strong></div>
+ </div>
+</header>
+<main>
+<section id="homePage">
+ <div class="section-head"><h2>פעולות מהירות</h2><span class="muted">הזנה ידנית</span></div>
+ <div class="actions">
+  <button class="action" onclick="openEntry('income')">＋ הוספת הכנסה</button>
+  <button class="action exp" onclick="openEntry('expense')">－ הוספת הוצאה</button>
+ </div>
+ <div class="section-head" style="margin-top:22px"><h2>הפעולות האחרונות</h2><button class="secondary" onclick="showPage('activity')">לכל הפעולות</button></div>
+ <div class="card" id="recentList"></div>
+ <div class="section-head"><h2>יעדי חיסכון</h2><button class="secondary" onclick="showPage('savings')">לניהול יעדים</button></div>
+ <div id="homeGoals"></div>
+ <div class="card note">הנתונים נשמרים במכשיר הזה בלבד. מומלץ לייצא גיבוי באופן קבוע, במיוחד לפני החלפת מכשיר או ניקוי נתוני Safari.</div>
+</section>
+<section id="activityPage" class="hidden">
+ <div class="section-head"><h2>כל הפעולות</h2><span class="muted" id="activityCount"></span></div>
+ <div class="tabs" id="filterTabs">
+  <button class="chip selected" data-filter="all">הכול</button><button class="chip" data-filter="income">הכנסות</button><button class="chip" data-filter="expense">הוצאות</button>
+ </div>
+ <div class="card" id="allList"></div>
+</section>
+<section id="savingsPage" class="hidden">
+ <div class="section-head"><h2>יעדי חיסכון</h2><button class="secondary" onclick="openGoal()">＋ יעד חדש</button></div>
+ <div class="card note">הוסף יעד, הגדר סכום מטרה ועדכן כמה כבר חסכת. הסכומים כאן הם מעקב אישי ואינם מועברים לחשבון נפרד.</div>
+ <div id="goalsList"></div>
+</section>
+<section id="reportsPage" class="hidden">
+ <div class="section-head"><h2>סיכום וניתוח</h2><span class="muted">החודש הנוכחי</span></div>
+ <div class="card">
+  <div class="row"><span>הכנסות</span><strong class="income amount" id="reportIncome">₪0</strong></div>
+  <div class="row" style="margin-top:12px"><span>הוצאות</span><strong class="expense amount" id="reportExpense">₪0</strong></div>
+  <div class="row" style="margin-top:12px"><span>יתרה</span><strong class="amount" id="reportBalance">₪0</strong></div>
+ </div>
+ <div class="section-head"><h2>הכנסות לפי מקום עבודה</h2></div><div class="card" id="incomeSources"></div>
+ <div class="section-head"><h2>הוצאות לפי אמצעי תשלום</h2></div><div class="card" id="paymentBreakdown"></div>
+ <div class="section-head"><h2>הוצאות לפי קטגוריה</h2></div><div class="card" id="categoryBreakdown"></div>
+</section>
+<section id="settingsPage" class="hidden">
+ <div class="section-head"><h2>הגדרות ונתונים</h2></div>
+ <div class="card">
+  <h3 style="margin:0 0 7px">גיבוי ושחזור</h3><p class="note">הורד קובץ גיבוי למכשיר. אפשר לייבא אותו בחזרה במקרה הצורך.</p>
+  <button class="primary" onclick="exportBackup()">ייצוא גיבוי לקובץ</button>
+  <div class="field"><label>שחזור מקובץ גיבוי</label><input type="file" id="importFile" accept="application/json,.json"></div>
+  <button class="secondary" onclick="document.getElementById('importFile').click()">בחירת קובץ לשחזור</button>
+ </div>
+ <div class="card">
+  <h3 style="margin:0 0 7px">תזכורת חודשית</h3>
+  <p class="note">אפשר להציג תזכורת בתוך האפליקציה להזנת משכורות והוצאות. באייפון, תזכורת קבועה גם כשהאפליקציה סגורה אינה מובטחת בגרסת Web.</p>
+  <div class="field"><label>יום בחודש לתזכורת</label><select id="reminderDay"><option value="1">1 בחודש</option><option value="5">5 בחודש</option><option value="10" selected>10 בחודש</option><option value="15">15 בחודש</option><option value="25">25 בחודש</option></select></div>
+  <button class="primary" onclick="saveReminder()">שמירת יום תזכורת</button>
+  <p class="note" id="reminderStatus"></p>
+ </div>
+ <div class="card">
+  <h3 style="margin:0 0 7px">פרטיות</h3><p class="note">אין התחברות לבנק, אין סנכרון לענן ואין שליחה של הנתונים לשרת. כל המידע נשמר בדפדפן המקומי.</p>
+  <button class="secondary danger" onclick="clearAll()">מחיקת כל הנתונים מהמכשיר</button>
+ </div>
+</section>
+</main>
+<nav>
+ <button class="active" data-page="home"><span>⌂</span>ראשי</button>
+ <button data-page="activity"><span>↕</span>פעולות</button>
+ <button data-page="savings"><span>◎</span>חיסכון</button>
+ <button data-page="reports"><span>▥</span>דוחות</button>
+ <button data-page="settings"><span>⚙</span>הגדרות</button>
+</nav>
+<div id="modal" class="modal hidden"><div class="sheet">
+ <div class="row"><h2 id="modalTitle">הוספת פעולה</h2><button class="close" onclick="closeModal()">✕</button></div>
+ <form id="entryForm">
+  <input type="hidden" id="entryType">
+  <div class="field"><label>סכום (₪)</label><input id="entryAmount" type="number" min="0.01" step="0.01" required placeholder="לדוגמה 250"></div>
+  <div class="field"><label id="sourceLabel">מקום עבודה</label><input id="entrySource" required placeholder="לדוגמה אולם אירועים"></div>
+  <div class="field"><label>קטגוריה</label><select id="entryCategory"></select></div>
+  <div class="field" id="paymentField"><label>אמצעי תשלום</label><select id="entryPayment"><option value="מזומן">מזומן</option><option value="דיירקט">דיירקט</option><option value="אשראי">אשראי</option></select></div>
+  <div class="field"><label>תאריך</label><input id="entryDate" type="date" required></div>
+  <div class="field"><label>הערה (לא חובה)</label><input id="entryNote" placeholder="פרטים נוספים"></div>
+  <button class="primary" type="submit">שמירת פעולה</button>
+ </form>
+</div></div>
+<div id="goalModal" class="modal hidden"><div class="sheet">
+ <div class="row"><h2>יעד חיסכון חדש</h2><button class="close" onclick="closeGoal()">✕</button></div>
+ <form id="goalForm">
+  <div class="field"><label>שם היעד</label><input id="goalName" required placeholder="לדוגמה: טיול לחו״ל"></div>
+  <div class="field"><label>סכום יעד (₪)</label><input id="goalTarget" type="number" min="1" required></div>
+  <div class="field"><label>סכום שכבר חסכתי (₪)</label><input id="goalSaved" type="number" min="0" value="0"></div>
+  <button class="primary" type="submit">שמירת יעד</button>
+ </form>
+</div></div>
+<script>
+const DB_NAME='mymoney-local-db', STORE='app', KEY='state-v1';
+let state={entries:[],goals:[],reminderDay:10};
+let db;
+const categoriesIncome=['משכורת','עבודה נוספת','עצמאי','הכנסה חד-פעמית','אחר'];
+const categoriesExpense=['אוכל ומסעדות','דלק ותחבורה','בגדים וקניות','בילויים ויציאות','מנויים','חשבונות','בריאות','אחר'];
+const fmt=n=>new Intl.NumberFormat('he-IL',{style:'currency',currency:'ILS',maximumFractionDigits:2}).format(Number(n)||0);
+const today=()=>new Date().toISOString().slice(0,10);
+const monthKey=d=>String(d||'').slice(0,7);
+function openDB(){return new Promise((resolve,reject)=>{const req=indexedDB.open(DB_NAME,1);req.onupgradeneeded=()=>req.result.createObjectStore(STORE);req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error)})}
+async function load(){try{db=await openDB();const tx=db.transaction(STORE,'readonly');const req=tx.objectStore(STORE).get(KEY);req.onsuccess=()=>{if(req.result)state=req.result;render()};req.onerror=()=>render()}catch(e){alert('לא ניתן לפתוח אחסון מקומי בדפדפן הזה.')} }
+function save(){return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,'readwrite');tx.objectStore(STORE).put(state,KEY);tx.oncomplete=()=>resolve();tx.onerror=()=>reject(tx.error)})}
+function currentEntries(){return state.entries.filter(x=>monthKey(x.date)===today().slice(0,7))}
+function totals(){const e=currentEntries();return {inc:e.filter(x=>x.type==='income').reduce((s,x)=>s+x.amount,0),exp:e.filter(x=>x.type==='expense').reduce((s,x)=>s+x.amount,0)}}
+function render(){const t=totals();document.getElementById('monthLabel').textContent=new Date().toLocaleDateString('he-IL',{month:'long',year:'numeric'});document.getElementById('balance').textContent=fmt(t.inc-t.exp);document.getElementById('incomeTotal').textContent=fmt(t.inc);document.getElementById('expenseTotal').textContent=fmt(t.exp);document.getElementById('reportIncome').textContent=fmt(t.inc);document.getElementById('reportExpense').textContent=fmt(t.exp);document.getElementById('reportBalance').textContent=fmt(t.inc-t.exp);renderEntries();renderGoals();renderReports();document.getElementById('reminderDay').value=String(state.reminderDay||10)}
+function entryHTML(x){return `<div class="item"><div class="row"><div><div class="item-title">${esc(x.title||x.category)}</div><div class="item-sub">${esc(x.date)} · ${esc(x.category)}${x.type==='expense'?' · '+esc(x.payment):''}</div></div><div class="row"><strong class="amount ${x.type==='income'?'income':'expense'}">${x.type==='income'?'+':'−'}${fmt(x.amount)}</strong><button class="secondary" onclick="deleteEntry('${x.id}')">מחק</button></div></div></div>`}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+let filter='all';
+function renderEntries(){const sorted=[...state.entries].sort((a,b)=>b.date.localeCompare(a.date)||b.created-b.created);document.getElementById('recentList').innerHTML=sorted.slice(0,5).map(entryHTML).join('')||'<div class="empty">עדיין אין פעולות. אפשר להתחיל להוסיף הכנסה או הוצאה.</div>';const list=sorted.filter(x=>filter==='all'||x.type===filter);document.getElementById('allList').innerHTML=list.map(entryHTML).join('')||'<div class="empty">אין פעולות להצגה.</div>';document.getElementById('activityCount').textContent=list.length+' פעולות'}
+function renderGoals(){const html=state.goals.map(g=>{const p=Math.min(100,g.target?g.saved/g.target*100:0);return `<div class="card"><div class="row"><strong>${esc(g.name)}</strong><button class="secondary" onclick="updateGoal('${g.id}')">עדכון</button></div><div class="row" style="margin-top:10px"><span class="muted">${fmt(g.saved)} מתוך ${fmt(g.target)}</span><strong>${Math.round(p)}%</strong></div><div class="progress"><i style="width:${p}%"></i></div><div class="row" style="margin-top:10px"><span class="muted">נותרו ${fmt(Math.max(0,g.target-g.saved))}</span><button class="secondary danger" onclick="deleteGoal('${g.id}')">מחיקה</button></div></div>`}).join('')||'<div class="card empty">עוד לא יצרת יעד חיסכון.</div>';document.getElementById('goalsList').innerHTML=html;document.getElementById('homeGoals').innerHTML=state.goals.slice(0,2).map(g=>`<div class="card"><div class="row"><strong>${esc(g.name)}</strong><span class="muted">${Math.round(g.saved/g.target*100||0)}%</span></div><div class="progress"><i style="width:${Math.min(100,g.saved/g.target*100||0)}%"></i></div><div class="item-sub">${fmt(g.saved)} / ${fmt(g.target)}</div></div>`).join('')||'<div class="card empty">כאן יופיעו יעדי החיסכון שלך.</div>'}
+function renderReports(){const month=currentEntries();const ex=month.filter(x=>x.type==='expense');const inc=month.filter(x=>x.type==='income');const sources=[...new Set(inc.map(x=>x.title))];document.getElementById('incomeSources').innerHTML=sources.length?sources.map(src=>{const n=inc.filter(x=>x.title===src).reduce((s,x)=>s+x.amount,0);return `<div class="row" style="padding:7px 0"><span>${esc(src)}</span><strong class="amount income">${fmt(n)}</strong></div>`}).join(''):'<div class="empty">אין הכנסות בחודש הנוכחי.</div>';const payments=['מזומן','דיירקט','אשראי'];document.getElementById('paymentBreakdown').innerHTML=payments.map(p=>{const n=ex.filter(x=>x.payment===p).reduce((s,x)=>s+x.amount,0);return `<div class="row" style="padding:7px 0"><span>${p}</span><strong class="amount">${fmt(n)}</strong></div>`}).join('');const cats=[...new Set(ex.map(x=>x.category))];document.getElementById('categoryBreakdown').innerHTML=cats.length?cats.map(c=>{const n=ex.filter(x=>x.category===c).reduce((s,x)=>s+x.amount,0);return `<div style="padding:8px 0"><div class="row"><span>${esc(c)}</span><strong class="amount">${fmt(n)}</strong></div><div class="bar" style="margin-top:7px"><i style="width:${ex.reduce((s,x)=>s+x.amount,0)?n/ex.reduce((s,x)=>s+x.amount,0)*100:0}%"></i></div></div>`}).join(''):'<div class="empty">אין הוצאות בחודש הנוכחי.</div>'}
+function showPage(p){['home','activity','savings','reports','settings'].forEach(x=>document.getElementById(x+'Page').classList.toggle('hidden',x!==p));document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===p));if(p==='settings')document.getElementById('reminderStatus').textContent='התזכורת תופיע כשתפתח את האפליקציה ביום שבחרת.'}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.getElementById('filterTabs').addEventListener('click',e=>{const b=e.target.closest('[data-filter]');if(!b)return;filter=b.dataset.filter;document.querySelectorAll('.chip').forEach(x=>x.classList.toggle('selected',x===b));renderEntries()});
+function openEntry(type){document.getElementById('entryForm').reset();document.getElementById('entryType').value=type;document.getElementById('entryDate').value=today();document.getElementById('modalTitle').textContent=type==='income'?'הוספת הכנסה':'הוספת הוצאה';document.getElementById('sourceLabel').textContent=type==='income'?'מקום עבודה / מקור הכנסה':'על מה הוצאת?';document.getElementById('entrySource').placeholder=type==='income'?'לדוגמה אולם אירועים':'לדוגמה ארוחת ערב';document.getElementById('paymentField').classList.toggle('hidden',type==='income');const sel=document.getElementById('entryCategory');sel.innerHTML=(type==='income'?categoriesIncome:categoriesExpense).map(x=>`<option>${x}</option>`).join('');document.getElementById('modal').classList.remove('hidden')}
+function closeModal(){document.getElementById('modal').classList.add('hidden')}
+document.getElementById('entryForm').addEventListener('submit',async e=>{e.preventDefault();const type=document.getElementById('entryType').value;state.entries.push({id:crypto.randomUUID(),type,amount:Number(document.getElementById('entryAmount').value),title:document.getElementById('entrySource').value.trim(),category:document.getElementById('entryCategory').value,payment:type==='expense'?document.getElementById('entryPayment').value:'',date:document.getElementById('entryDate').value,note:document.getElementById('entryNote').value,created:Date.now()});await save();closeModal();render()});
+async function deleteEntry(id){if(!confirm('למחוק את הפעולה?'))return;state.entries=state.entries.filter(x=>x.id!==id);await save();render()}
+function openGoal(){document.getElementById('goalForm').reset();document.getElementById('goalModal').classList.remove('hidden')}
+function closeGoal(){document.getElementById('goalModal').classList.add('hidden')}
+document.getElementById('goalForm').addEventListener('submit',async e=>{e.preventDefault();state.goals.push({id:crypto.randomUUID(),name:document.getElementById('goalName').value.trim(),target:Number(document.getElementById('goalTarget').value),saved:Number(document.getElementById('goalSaved').value||0)});await save();closeGoal();render()});
+async function updateGoal(id){const g=state.goals.find(x=>x.id===id);const v=prompt('כמה חסכת עד עכשיו? (₪)',String(g.saved));if(v===null)return;if(!Number.isFinite(Number(v))||Number(v)<0)return alert('נא להזין סכום תקין');g.saved=Number(v);await save();render()}
+async function deleteGoal(id){if(!confirm('למחוק את יעד החיסכון?'))return;state.goals=state.goals.filter(x=>x.id!==id);await save();render()}
+function exportBackup(){const blob=new Blob([JSON.stringify({...state,exportedAt:new Date().toISOString()},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='mymoney-backup-'+today()+'.json';a.click();URL.revokeObjectURL(a.href)}
+document.getElementById('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data.entries)||!Array.isArray(data.goals))throw Error();if(!confirm('ייבוא הגיבוי יחליף את הנתונים הקיימים. להמשיך?'))return;state={entries:data.entries,goals:data.goals,reminderDay:data.reminderDay||10};await save();render();alert('הגיבוי שוחזר בהצלחה')}catch(err){alert('קובץ גיבוי לא תקין')}e.target.value=''});
+async function saveReminder(){state.reminderDay=Number(document.getElementById('reminderDay').value);await save();document.getElementById('reminderStatus').textContent='נשמר. התזכורת תוצג בעת פתיחת האפליקציה ביום '+state.reminderDay+' בחודש.'}
+async function clearAll(){if(!confirm('למחוק לצמיתות את כל ההכנסות, ההוצאות ויעדי החיסכון מהמכשיר? מומלץ לייצא גיבוי לפני כן.'))return;state={entries:[],goals:[],reminderDay:10};await save();render();alert('הנתונים נמחקו מהמכשיר')}
+function checkReminder(){const d=new Date();if(d.getDate()===Number(state.reminderDay||10)){const k='mymoney-reminder-'+d.toISOString().slice(0,7);if(!sessionStorage.getItem(k)){sessionStorage.setItem(k,'1');setTimeout(()=>alert('תזכורת MyMoney: כדאי לעדכן את ההכנסות וההוצאות שלך לחודש.'),700)}}}
+load().then(()=>checkReminder());
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>
